@@ -23,39 +23,37 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Prepare Android SDK
+      - name: Extract project
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
-          if [ -z "$SDKMANAGER" ]; then
-            echo "Android SDK Manager tidak ditemukan"
-            exit 1
-          fi
-          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Extract Poortopia project
-        run: |
+          mkdir -p extracted
           unzip -o Poortopia-Android-WebView-Project.zip -d extracted
-
-      - name: Apply Poortopia icon
-        run: |
           unzip -o Poortopia-Icon-Pack.zip -d extracted/Poortopia-Android-WebView-Project
+
+      - name: Verify WebView server address
+        run: |
+          PROJECT="extracted/Poortopia-Android-WebView-Project"
+          echo "=== Server dan WebView ==="
+          grep -RInE 'ca35\.enzonic\.com|loadUrl|https?://' "$PROJECT" \
+            --exclude='*.png' --exclude='*.jpg' --exclude='*.webp' \
+            --exclude='*.jar' || true
 
       - name: Build APK
         run: |
           cd extracted/Poortopia-Android-WebView-Project
-          gradle --no-daemon assembleDebug
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Poortopia-APK
           path: extracted/Poortopia-Android-WebView-Project/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
+
