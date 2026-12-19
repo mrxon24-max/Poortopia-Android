@@ -56,4 +56,3 @@ jobs:
         with:
           name: Poortopia-APK
           path: extracted/Poortopia-Android-WebView-Project/app/build/outputs/apk/debug/app-debug.apk
-
