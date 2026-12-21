@@ -1,4 +1,3 @@
-
 name: Build Poortopia APK
 
 on:
@@ -33,19 +32,18 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract project
+      - name: Extract latest Signature-Fix project
         run: |
           mkdir -p extracted
-          unzip -o Poortopia-Android-WebView-Project.zip -d extracted
+          unzip -o Poortopia-Android-WebView-Project-Signature-Fix.zip -d extracted
           unzip -o Poortopia-Icon-Pack.zip -d extracted/Poortopia-Android-WebView-Project
 
-      - name: Verify WebView server address
+      - name: Verify WebView server address and signing config
         run: |
           PROJECT="extracted/Poortopia-Android-WebView-Project"
-          echo "=== Server dan WebView ==="
-          grep -RInE 'ca35\.enzonic\.com|loadUrl|https?://' "$PROJECT" \
-            --exclude='*.png' --exclude='*.jpg' --exclude='*.webp' \
-            --exclude='*.jar' || true
+          grep -RIn "poortopia-game.nekohost.id" "$PROJECT/app/src/main/java"
+          grep -n "signingConfig signingConfigs.debug" "$PROJECT/app/build.gradle"
+          grep -n "cleartextTrafficPermitted=\"false\"" "$PROJECT/app/src/main/res/xml/network_security_config.xml"
 
       - name: Build APK
         run: |
