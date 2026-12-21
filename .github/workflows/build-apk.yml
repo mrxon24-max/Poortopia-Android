@@ -32,18 +32,34 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract latest Signature-Fix project
+      - name: Extract existing Android project
         run: |
           mkdir -p extracted
           unzip -o Poortopia-Android-WebView-Project-Signature-Fix.zip -d extracted
           unzip -o Poortopia-Icon-Pack.zip -d extracted/Poortopia-Android-WebView-Project
 
-      - name: Verify WebView server address and signing config
+      - name: Apply Nekohost HTTPS settings
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("extracted/Poortopia-Android-WebView-Project")
+          java = p / "app/src/main/java/com/poortopia/android/MainActivity.java"
+          s = java.read_text()
+          s = s.replace("http://ca35.enzonic.com:25553/", "https://poortopia-game.nekohost.id/")
+          s = s.replace("ca35.enzonic.com", "poortopia-game.nekohost.id")
+          s = s.replace('("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))', '("https".equalsIgnoreCase(scheme))')
+          s = s.replace("ALLOWED_PORT = 25553", "ALLOWED_PORT = 443")
+          java.write_text(s)
+          config = p / "app/src/main/res/xml/network_security_config.xml"
+          config.write_text('<?xml version="1.0" encoding="utf-8"?>\n<network-security-config>\n    <base-config cleartextTrafficPermitted="false" />\n</network-security-config>\n')
+          assert "https://poortopia-game.nekohost.id/" in java.read_text()
+          assert "ca35.enzonic.com" not in java.read_text()
+          PY
+
+      - name: Verify Signature-Fix configuration
         run: |
           PROJECT="extracted/Poortopia-Android-WebView-Project"
-          grep -RIn "poortopia-game.nekohost.id" "$PROJECT/app/src/main/java"
           grep -n "signingConfig signingConfigs.debug" "$PROJECT/app/build.gradle"
-          grep -n "cleartextTrafficPermitted=\"false\"" "$PROJECT/app/src/main/res/xml/network_security_config.xml"
 
       - name: Build APK
         run: |
